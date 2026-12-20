@@ -7,6 +7,7 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
+#include "config.h"
 #include "MeterData.h"
 #include "myNVS.h"
 #include "ESP32Ping.h"
@@ -19,8 +20,6 @@
 // define all relevant HTML element IDs here
 #define HTML_WIFI_SSID_ID "HTML_SSID" // renamed from TEXT_INPUT0
 #define HTML_WIFI_PASS_ID "HTML_PASS" // renamed from TEXT_INPUT1
-
-#define DEFAULT_ADMIN_PASSWORD "admin123"
 
 // variables
 extern bool serverData;

@@ -338,7 +338,7 @@ void setup()
 
       if (wf.check_connection())
       {
-        log_i("WiFi already connected: %s", WiFi.SSID().c_str());
+        log_i("WiFi already connected");
         wifiConnected = true;
         flags[wf_f] = 1;
       }
@@ -355,7 +355,7 @@ void setup()
 
         if (wf.check_connection())
         {
-          log_i("✓ Connected with saved credentials: %s", WiFi.SSID().c_str());
+          log_i("Connected with saved credentials");
           wifiConnected = true;
           flags[wf_f] = 1;
         }
@@ -386,8 +386,7 @@ void setup()
           // Check if user submitted WiFi credentials via web server
           if (serverData)
           {
-            log_i("━━━ WiFi credentials received from web interface ━━━");
-            log_i("SSID: %s", serverWifiCreds[0].c_str());
+            log_i("WiFi credentials received from web interface");
 
             if (wf.create_new_connection(serverWifiCreds[0].c_str(), serverWifiCreds[1].c_str()))
             {

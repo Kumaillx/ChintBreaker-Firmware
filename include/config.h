@@ -3,6 +3,32 @@
 
 #include <Arduino.h>
 
+#if defined(__has_include)
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+#endif
+
+#ifndef DEFAULT_SSID
+#define DEFAULT_SSID ""
+#endif
+
+#ifndef DEFAULT_PASSWORD
+#define DEFAULT_PASSWORD ""
+#endif
+
+#ifndef SOFT_AP_PASSWORD
+#define SOFT_AP_PASSWORD ""
+#endif
+
+#ifndef FIREBASE_AUTH
+#define FIREBASE_AUTH ""
+#endif
+
+#ifndef DEFAULT_ADMIN_PASSWORD
+#define DEFAULT_ADMIN_PASSWORD ""
+#endif
+
 #define FIRMWARE_VERSION "1.0.1"
 #define FIRMWARE_DESCRIPTION "Initial release with core functionalities: NB2 communication, data acquisition, storage, WiFi connectivity, and OTA updates"
 #define COMMIT_DATE "14 April 2026"
@@ -14,17 +40,11 @@
 //  #define RESET_ESP_STORAGE
 // #define TESTING_SLAVEID 0x04
 
-#define DEFAULT_SSID "NeuBolt"
-
-#define DEFAULT_PASSWORD "12344321"
-#define SOFT_AP_PASSWORD "123456789"
-
 #define DEFAULT_MQTT_SERVER "156.67.214.113"
 #define DEFAULT_MQTT_PORT 1883
 #define PORT_FOR_API 8000
 
 #define FIREBASE_HOST "chintbreakernb2-default-rtdb.asia-southeast1.firebasedatabase.app"
-#define FIREBASE_AUTH "AIzaSyDzLsvHQ3whWi9-1OTDWlNE9tDkcEi484Y"
 
 #define WIFI_SCAN_FAILURE_LIMIT 3
 #define STORAGE_WRITE_FAILURE_LIMIT 3

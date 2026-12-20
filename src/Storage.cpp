@@ -464,7 +464,7 @@ bool Storage::rewrite_storage_APs(String SSID[10], String Password[10])
                 file.print(SSID[i] + ",");
                 file.print(Password[i]);
                 file.print(">");
-                log_d("File written %s and %s ", SSID[i].c_str(), Password[i].c_str());
+                log_d("WiFi access point saved");
                 i++;
             }
             else
@@ -985,7 +985,6 @@ void Storage::return_APList(String SSID_List[10], String Password_List[10])
                     if (temp == ',')
                     {
                         SSID_rd = true;
-                        log_d("%s ", curr_SSID.c_str());
                     }
                 }
                 temp = AP.read();
@@ -1002,7 +1001,6 @@ void Storage::return_APList(String SSID_List[10], String Password_List[10])
                     if (temp == '>')
                     {
                         Password_rd = true;
-                        log_d("%s ", curr_Password.c_str());
                     }
                 }
             }

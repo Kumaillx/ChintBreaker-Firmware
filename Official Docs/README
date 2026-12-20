@@ -154,8 +154,12 @@ Key compile-time parameters are in include/config.h:
 
 Important note:
 
-- Secrets and service endpoints are currently hardcoded in config.h.
-- For production, migrate credentials/tokens to a secure provisioning flow.
+- Device credentials belong in the ignored local file include/secrets.h. Copy
+  include/secrets.example.h to include/secrets.h and configure it locally.
+- Never commit secrets.h, credentials, or key files. Without a local
+  SOFT_AP_PASSWORD of 8-63 characters, the Wi-Fi setup access point stays off;
+  without DEFAULT_ADMIN_PASSWORD, admin password verification is disabled.
+- Credentials that were previously committed should be revoked or rotated.
 
 OTA Update Behavior
 

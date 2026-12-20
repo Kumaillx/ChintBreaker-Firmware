@@ -5,3 +5,7 @@
 .vscode/ipch
 platformio-device-monitor*
 logs
+
+# Local credentials and key files
+include/secrets.h
+data/rootkey.csv

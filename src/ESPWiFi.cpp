@@ -89,8 +89,6 @@ void ESP_WiFi::update_APs()
     {
         access_points->addAP(SSID_List[i].c_str(), Password_List[i].c_str());
         log_v("Added AP ");
-        log_v("SSID: %s ", SSID_List[i].c_str());
-        log_v("Password: %s ", Password_List[i].c_str());
         i++;
     }
     credential_length = i;
@@ -149,11 +147,16 @@ bool ESP_WiFi::create_new_connection(const char *SSID, const char *Password)
             i++;
         }
         i = 0;
-        SSID_List[0] = DEFAULT_SSID;
-        Password_List[0] = DEFAULT_PASSWORD;
-        SSID_List[1] = (String)SSID;
-        Password_List[1] = (String)Password;
-        credential_length = 2;
+        int newAPIndex = 0;
+        if (String(DEFAULT_SSID).length() > 0)
+        {
+            SSID_List[newAPIndex] = DEFAULT_SSID;
+            Password_List[newAPIndex] = DEFAULT_PASSWORD;
+            newAPIndex++;
+        }
+        SSID_List[newAPIndex] = (String)SSID;
+        Password_List[newAPIndex] = (String)Password;
+        credential_length = newAPIndex + 1;
         vTaskDelay(5);
         // log_i("Try to make access points");
         if (remake_access_points())
@@ -184,7 +187,6 @@ bool ESP_WiFi::create_new_connection(const char *SSID, const char *Password)
         {
             break;
         }
-        Serial.println(SSID_List[i]);
         if ((String)SSID == SSID_List[i])
         {
             log_d("SSID match found ");
@@ -242,7 +244,7 @@ bool ESP_WiFi::remake_access_points()
     {
         vTaskDelay(5);
         access_points->addAP(SSID_List[i].c_str(), Password_List[i].c_str());
-        log_v("%s and %s added ", SSID_List[i].c_str(), Password_List[i].c_str());
+        log_v("Added configured access point");
         i++;
     }
     return true;
@@ -253,11 +255,17 @@ bool ESP_WiFi::remake_access_points()
  */
 bool ESP_WiFi::start_soft_ap()
 {
-    
-      String macAddress = WiFi.macAddress();
-      macAddress.toLowerCase();
-      macAddress.replace(":", ""); // Remove colons: AABBCCDDEEFF
-      log_i("MAC Address: %s", macAddress.c_str());
+    String apPassword = SOFT_AP_PASSWORD;
+    if (apPassword.length() < 8 || apPassword.length() > 63)
+    {
+        log_e("Soft AP password is not configured with a valid length");
+        return false;
+    }
+
+    String macAddress = WiFi.macAddress();
+    macAddress.toLowerCase();
+    macAddress.replace(":", "");
+    log_i("MAC Address: %s", macAddress.c_str());
 
     if (WiFi.softAP(macAddress, SOFT_AP_PASSWORD))
     {

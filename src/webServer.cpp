@@ -1478,7 +1478,7 @@ function updateStatusCard(cardId, label, value) {
         // Simulate status updates for demo
         function simulateStatusUpdates() {
             setTimeout(() => {
-                updateStatusCard('wifi-card', 'wifi', 'Connected to "NeuBolt"');
+                updateStatusCard('wifi-card', 'wifi', 'Connected');
                 updateStatusCard('storage-card', 'storage', 'Storage is working');
                 updateStatusCard('rtc-card', 'rtc', 'RTC is working');
             }, 2000);
@@ -1710,9 +1710,7 @@ void myServerInitialize()
         serverWifiCreds[1] = request->getParam("HTML_PASS", true)->value();
     }
 
-    Serial.println("Received WiFi Credentials:");
-    Serial.println(serverWifiCreds[0]);
-    Serial.println(serverWifiCreds[1]);
+    Serial.println("Received WiFi configuration");
 
     serverData = true;
     request->redirect("/"); });
@@ -1847,6 +1845,11 @@ void myServerInitialize()
     if (request->hasParam("password", true)) {
         String inputPassword = request->getParam("password", true)->value();
         
+        if (String(DEFAULT_ADMIN_PASSWORD).isEmpty()) {
+            request->send(503, "text/plain", "Admin password is not configured");
+            return;
+        }
+
         if (inputPassword == DEFAULT_ADMIN_PASSWORD) {
             request->send(200, "text/plain", "success");
         } else {
