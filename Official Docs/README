@@ -1,0 +1,239 @@
+Chint Breaker Firmware - Official Documentation
+
+* Copyright 2023, NeuBolt Energy Services. All rights reserved.
+* Developed by Muhammad Shayan Khawar (shayan123.sk@gmail.com), Muhammad Hassaan(hassaan.afzaal16@gmail.com),
+* Atta ul Haleem (attaul.haleem21@gmail.com), Tayyab Zafar (Tayyabxfr@gmail.com), Syed Muhammad Kumail Ali (m.kumail80@gmail.com)
+
+Overview
+
+This repository contains the firmware for an ESP32-based NeuBolt smart breaker and energy metering system. The firmware supports:
+
+- Multi-slot meter operation (1, 2, or 3 slots via compile-time environment)
+- NB2/Modbus meter polling over RS485
+- SD card storage with per-slot file management
+- Wi-Fi + internet health monitoring
+- MQTT push/pull communication
+- Web configuration and diagnostics interface (AsyncWebServer)
+- Runtime configuration persistence in NVS
+- Optional OTA firmware updates
+
+The project is built using PlatformIO with Arduino framework on ESP32.
+
+Project Structure
+
+- src/: Core firmware modules and task logic
+- include/: Public headers and compile-time configuration
+- data/: Static web assets (HTML/CSS/JS)
+- scripts/: Python tools for MQTT-based testing/debugging
+- partition_custom.csv: Custom flash partition map
+- platformio.ini: Build environments, dependencies, and debug/upload settings
+
+Build Environments
+
+Defined in platformio.ini:
+
+- env:single_slot -> NUM_OF_SLOTS=1
+- env:double_slot -> NUM_OF_SLOTS=2
+- env:three_slot -> NUM_OF_SLOTS=3 (default)
+
+Common project settings:
+
+- Platform: espressif32
+- Board: esp32doit-devkit-v1
+- Framework: arduino
+- Monitor speed: 115200
+- Upload speed: 921600
+- Custom partition table: partition_custom.csv
+
+Partition Layout
+
+From partition_custom.csv:
+
+- nvs: 0x9000, size 0x5000
+- otadata: 0xE000, size 0x2000
+- app0 (OTA slot 0): 0x10000, size 0x1E0000
+- app1 (OTA slot 1): 0x1F0000, size 0x1E0000
+- spiffs: 0x3D0000, size 0x30000
+
+Core Runtime Architecture
+
+Main orchestration is in src/main.cpp, using FreeRTOS tasks:
+
+- vAcquireData:
+	Polls meter data periodically and prepares packetized slot data.
+- vStorage:
+	Writes timestamped records to SD card files by slot.
+- vDataPull:
+	Handles incoming MQTT pull/control requests and data-file serving.
+- vWifiTransfer:
+	Maintains Wi-Fi/MQTT connectivity and uploads buffered data.
+- vStatusLed:
+	Drives status LEDs for acquisition, storage, Wi-Fi, and cloud states.
+
+Semaphore/mutex coordination is used to protect shared data paths, especially meter access and SD read/write operations.
+
+Data and Cloud Flow
+
+1. Meter values are read for each active slot.
+2. Combined records are created as CSV-like lines containing timestamp, meter ID, and measurements.
+3. Data is persisted on SD card under slot directories (for example: /slot1, /slot2, /slot3).
+4. Historic and live MQTT publications are attempted when cloud connectivity is available.
+5. Pull requests can retrieve historic files/chunks over MQTT.
+
+MQTT topic families used by firmware include:
+
+- pull/<sensorID>
+- pull/<sensorID>/slotN
+- push/<sensorID>
+- restart/<sensorID>
+- logs/<sensorID>
+- VLTOPIC/<sensorID><meterAddress>
+
+Device Identity and Provisioning
+
+- sensorID is derived from ESP32 MAC address (lowercase, no colons).
+- Slot IDs are persisted in NVS with keys:
+	- sub-id-0
+	- sub-id-1
+	- sub-id-2
+- If IDs are missing, firmware attempts backend lookup after Wi-Fi is configured.
+- If Wi-Fi is unavailable at boot, AP configuration mode is started for onboarding.
+
+Storage Model
+
+Storage initialization and logic are in src/Storage.cpp:
+
+- Ensures SD card is mounted and valid.
+- Ensures slot directories exist.
+- Maintains per-slot pointer config files (config.txt) for read/resume positions.
+- Stores AP credentials list in /APs.txt.
+- Supports pointer recovery from NVS if needed.
+
+Web Interface
+
+Web server is implemented in src/webServer.cpp using ESPAsyncWebServer and serves a control panel with tabs for:
+
+- Wi-Fi Configuration
+- Channel Checker (live values)
+- Slot Configuration (labels/factors)
+- SD Card Files (browse/download/range download)
+- Device Status
+
+Primary HTTP routes:
+
+- GET / -> UI HTML
+- GET /styles.css, GET /index.js -> UI assets
+- GET /data -> live meter JSON
+- POST /wifi -> submit Wi-Fi credentials
+- GET /slots, POST /slots -> slot labels/factors read/update
+- GET /getStatus -> Wi-Fi/storage/RTC status summary
+- POST /restart -> reboot device
+- POST /remove-meter-ids -> clear meter IDs and reboot
+- GET /get-time -> device time
+- GET /mac-address -> MAC address
+- GET /firmware -> firmware version
+- POST /verify-password -> admin password check
+- GET /list-files -> SD card file inventory
+- GET /download?file=... -> file download (path traversal guarded)
+- GET /download-range-json -> range-based data retrieval
+- POST /format-sd -> clear/recreate SD storage structure
+- GET /device-status -> registration state, last MQTT, firmware, current time
+
+Configuration Constants
+
+Key compile-time parameters are in include/config.h:
+
+- FIRMWARE_VERSION
+- FIRMWARE_DESCRIPTION
+- COMMIT_DATE
+- DEFAULT_SSID, DEFAULT_PASSWORD, SOFT_AP_PASSWORD
+- DEFAULT_MQTT_SERVER, DEFAULT_MQTT_PORT
+- FIREBASE_HOST, FIREBASE_AUTH
+- DATA_ACQUISITION_TIME, DATA_STORAGE_TIME, LIVE_DATA_BACKUP_TIME
+- METER_BRANDMODEL, METER_EXTENSION
+
+Important note:
+
+- Secrets and service endpoints are currently hardcoded in config.h.
+- For production, migrate credentials/tokens to a secure provisioning flow.
+
+OTA Update Behavior
+
+When OTA_UPDATE is enabled:
+
+- Firmware checks latest version metadata.
+- Downloads binary from configured cloud host path.
+- Streams update in chunks.
+- Marks app valid and restarts on success.
+
+OTA logic is implemented in src/OTA.cpp.
+
+Hardware/Protocol Notes
+
+- Serial2 is initialized for RS485 meter communication (9600, SERIAL_8E1).
+- NB2 meter instances are created per slot with default incremental slave IDs.
+- LED indicators are mapped for acquisition, storage, Wi-Fi, and cloud status.
+
+How to Build
+
+Prerequisites:
+
+- VS Code + PlatformIO extension
+- ESP32 development board and USB connection
+
+Typical commands:
+
+- Build default environment:
+	pio run
+- Build specific environment:
+	pio run -e three_slot
+- Upload firmware:
+	pio run -t upload -e three_slot
+- Serial monitor:
+	pio device monitor -b 115200
+
+Data and Debug Scripts
+
+Scripts in scripts/ are optional host-side tools:
+
+- pyServer.py: MQTT pull/push file request testing
+- pyRestart.py: restart/topic file receive utility
+- pytest.py: GUI utility for MQTT testing, config actions, and data export
+
+These scripts are for development/testing workflows and are not required on-device.
+
+Troubleshooting
+
+- SD initialization fails:
+	Check card formatting, wiring, and startup logs from Storage::init_storage.
+- Wi-Fi connects but no cloud transfer:
+	Verify internet reachability and MQTT broker settings.
+- Missing slot data in cloud:
+	Confirm sub-id-* values exist in NVS and topic subscriptions are successful.
+- RTC/time issues:
+	Validate internet/NTP availability and startup retries.
+- Web UI inaccessible:
+	Connect to AP mode network and browse to 192.168.4.1.
+
+Security Considerations
+
+- Default admin password endpoint exists in firmware (verify-password).
+- AP/default passwords are present in source.
+- Prefer rotating credentials and removing hardcoded sensitive values for deployments.
+
+Known Operational Behavior
+
+- Device may self-restart periodically (including health/recovery paths).
+- Storage and transfer are designed to tolerate intermittent connectivity.
+- Round-robin slot handling is used during cloud transfer to maintain fairness across slots.
+
+Maintenance Recommendations
+
+- Keep slot labels and factors updated through web UI or provisioning tools.
+- Monitor serial logs for storage/cloud flags and reconnect loops.
+- Validate OTA artifact naming/versioning before enabling remote updates fleet-wide.
+
+Contact and Ownership
+
+This firmware and related intellectual property belong to NeuBolt Energy Services.
+Refer all change requests, release approvals, and distribution queries to authorized project maintainers.
